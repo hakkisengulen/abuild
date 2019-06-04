@@ -59,7 +59,7 @@ hostspec_to_libc() {
 readconfig() {
 	local _APORTSDIR _BUILDDIR _PKGDEST _SRCPKGDEST _REPODEST _SRCDEST
 	local _CARCH _CHOST _CTARGET _CPPFLAGS _CFLAGS _CXXFLAGS _LDFLAGS
-	local _JOBS _MAKEFLAGS _PACKAGER _USE_COLORS _USE_CCACHE
+	local _JOBS _MAKEFLAGS _PACKAGER _USE_COLORS _USE_CCACHE _ABUILD_GIT
 	local gitbase=
 	[ -n "${APORTSDIR+x}" ] && _APORTSDIR=$APORTSDIR
 	[ -n "${BUILDDIR+x}" ] && _BUILDDIR=$BUILDDIR
@@ -79,20 +79,25 @@ readconfig() {
 	[ -n "${PACKAGER+x}" ] && _PACKAGER=$PACKAGER
 	[ -n "${USE_COLORS+x}" ] && _USE_COLORS="$USE_COLORS"
 	[ -n "${USE_CCACHE+x}" ] && _USE_CCACHE="$USE_CCACHE"
+	[ -n "${ABUILD_GIT+x}" ] && _ABUILD_GIT=$ABUILD_GIT
 	: ${ABUILD_CONF:=$sysconfdir/abuild.conf}
 	: ${ABUILD_USERDIR:=$HOME/.abuild}
 	: ${ABUILD_USERCONF:=$ABUILD_USERDIR/abuild.conf}
 	[ -f "$ABUILD_CONF" ] && . "$ABUILD_CONF"
 	[ -f "$ABUILD_USERCONF" ] && . "$ABUILD_USERCONF"
+	ABUILD_GIT=${_ABUILD_GIT-$ABUILD_GIT}
+	if [ -z "$ABUILD_GIT" ]; then
+		ABUILD_GIT=$(command -v git) || ABUILD_GIT=true
+	fi
 	APORTSDIR=${_APORTSDIR-$APORTSDIR}
-	gitbase=$(git rev-parse --show-toplevel 2>/dev/null) || true # already is -P
+	gitbase=$($ABUILD_GIT rev-parse --show-toplevel 2>/dev/null) || true # already is -P
 	if [ -d "$APORTSDIR" ]; then
 		APORTSDIR=$(cd "$APORTSDIR"; pwd -P)
 	elif [ -z "$APORTSDIR" ] && [ -d "$HOME/aports" ]; then
 		APORTSDIR=$(cd "$HOME/aports"; pwd -P)
 	else
 		if [ -n "$gitbase" ]; then
-			case $(git remote get-url origin) in
+			case $($ABUILD_GIT remote get-url origin) in
 			# '.git' for SSH URLs, and no suffix for HTTPS URLs
 			*/aports|*/aports.git) APORTSDIR=$gitbase ;;
 			*) APORTSDIR= ;;

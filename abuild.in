@@ -11,7 +11,6 @@ program_version=@VERSION@
 sharedir=${ABUILD_SHAREDIR:-@sharedir@}
 
 abuild_path=$(readlink -f $0)
-git=$(command -v git) || git=true
 
 if ! [ -f "$sharedir/functions.sh" ]; then
 	echo "$sharedir/functions.sh: not found" >&2
@@ -106,8 +105,8 @@ want_check() {
 
 set_source_date() {
 	# dont error out if APKBUILD is not in git
-	if ! $git rev-parse --show-toplevel >/dev/null 2>&1; then
-		git=true
+	if ! $ABUILD_GIT rev-parse --show-toplevel >/dev/null 2>&1; then
+		ABUILD_GIT=true
 	fi
 	# set time stamp for reproducible builds
 	if [ -z "$ABUILD_LAST_COMMIT" ]; then
@@ -930,17 +929,17 @@ prepare_language_packs() {
 
 # echo '-dirty' if git is not clean
 git_dirty() {
-	[ $($git status -s -- "$startdir" | wc -l) -ne 0 ] && echo "-dirty"
+	[ $($ABUILD_GIT status -s -- "$startdir" | wc -l) -ne 0 ] && echo "-dirty"
 }
 
 # echo last commit hash id
 git_last_commit() {
-	$git log --format=oneline -n 1 -- "$startdir" | awk '{print $1}'
+	$ABUILD_GIT log --format=oneline -n 1 -- "$startdir" | awk '{print $1}'
 }
 
 # date of last commit
 git_last_commit_epoch() {
-	$git log -1 --format=%cd --date=unix $1 -- "$startdir"
+	$ABUILD_GIT log -1 --format=%cd --date=unix $1 -- "$startdir"
 }
 
 get_maintainer() {
@@ -1727,7 +1726,7 @@ update_abuildrepo_index() {
 	subpkg_unset
 
 	if [ -z "$DESCRIPTION" ]; then
-		DESCRIPTION="$repo $(cd $startdir && $git describe 2>/dev/null || true)"
+		DESCRIPTION="$repo $(cd $startdir && $ABUILD_GIT describe 2>/dev/null || true)"
 	fi
 
 	local oldpwd="$PWD"
@@ -2320,17 +2319,17 @@ rootbld() {
 	fi
 
 	local version="edge" buildhost="edge" gitref
-	if gitref="$(expr "$(git symbolic-ref --short HEAD)" : '\([0-9]\+\(\.[0-9]\+\)*\)-')"; then
+	if gitref="$(expr "$($ABUILD_GIT symbolic-ref --short HEAD)" : '\([0-9]\+\(\.[0-9]\+\)*\)-')"; then
 		version=v${gitref}
 		buildhost=${gitref/./-}
 	fi
 
 	[ -s "$repo_template" ] || die "rootbld: $repo_template does not exist"
 	(
-		for key in $(git config --list --name-only); do
+		for key in $($ABUILD_GIT config --list --name-only); do
 			k=${key#abuild.}
 			[ $k != $key ] && \
-				eval "export $k=\"$(git config --get $key)\""
+				eval "export $k=\"$($ABUILD_GIT config --get $key)\""
 		done
 
 		export mirror version
@@ -2542,12 +2541,12 @@ snapshot() {
 	# clone git repo and archive
 	if [ -n "$giturl" ]; then
 		local _version=${verbase:-0}_git${_date}
-		[ "$git" = "true" ] &&  die "Missing git! Install git to support git clone."
+		[ "$ABUILD_GIT" = "true" ] &&  die "Missing git! Install git to support git clone."
 		local _rev="${reporev:-HEAD}"
 		[ "$_rev" = "HEAD" ] && local _depth="--depth=1"
 		msg "Creating git snapshot: $pkgname-$_version"
-		git clone $_depth --bare $giturl $pkgname-$_version || return 1
-		git --git-dir $pkgname-$_version archive \
+		$ABUILD_GIT clone $_depth --bare $giturl $pkgname-$_version || return 1
+		$ABUILD_GIT --git-dir $pkgname-$_version archive \
 			--format=$_format \
 			-o $pkgname-$_version.$_format \
 			--prefix=$pkgname-$_version/ $_rev \
@@ -2586,7 +2585,7 @@ usage() {
 		 -A  Print CARCH and exit
 		 -c  Enable colored output
 		 -d  Disable dependency checking
-		 -D  Set APKINDEX description (default: \$repo \$(git describe))
+		 -D  Set APKINDEX description (default: \$repo \$(\$ABUILD_GIT describe))
 		 -f  Force specified cmd (skip checks: apk up to date, arch, libc)
 		 -F  Force run as root
 		 -h  Show this help
