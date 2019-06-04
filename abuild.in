@@ -2282,7 +2282,7 @@ rootbld() {
 	fi
 
 	[ "$CBUILD" = "$CHOST" ] || die "rootbld: cross-building not supported currently"
-	apk info -eq abuild-rootbld || die "rootbld: abuild-rootbld package not installed"
+	$APK info -eq abuild-rootbld || die "rootbld: abuild-rootbld package not installed"
 
 	logcmd "chroot building building $repo/$pkgname-$pkgver-r$pkgrel"
 

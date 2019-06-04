@@ -106,8 +106,8 @@ do_chroot_action() {
 update_chroot() {
 	local path="$1"
 
-	apk --root $path --repositories "$path"/etc/apk/repositories update
-	apk --root $path --repositories "$path"/etc/apk/repositories upgrade -a
+	$APK --root $path --repositories "$path"/etc/apk/repositories update
+	$APK --root $path --repositories "$path"/etc/apk/repositories upgrade -a
 }
 
 prepare_chroot() {
@@ -139,19 +139,19 @@ prepare_chroot() {
 
 	msg "Updating package lists..."
 
-	apk --arch $buildarch --root $path --repositories "$path"/etc/apk/repositories update
+	$APK --arch $buildarch --root $path --repositories "$path"/etc/apk/repositories update
 
 	msg "Installing alpine-base..."
 
-	apk --arch $buildarch --root $path --repositories "$path"/etc/apk/repositories add --initdb alpine-base
+	$APK --arch $buildarch --root $path --repositories "$path"/etc/apk/repositories add --initdb alpine-base
 
 	msg "Installing abuild..."
 
-	apk --arch $buildarch --root $path --repositories "$path"/etc/apk/repositories add --initdb abuild
+	$APK --arch $buildarch --root $path --repositories "$path"/etc/apk/repositories add --initdb abuild
 
 	msg "Installing build-base..."
 
-	apk --arch $buildarch --root $path --repositories "$path"/etc/apk/repositories add --initdb build-base
+	$APK --arch $buildarch --root $path --repositories "$path"/etc/apk/repositories add --initdb build-base
 
 	msg "Adding abuild user..."
 
