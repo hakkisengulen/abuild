@@ -2678,11 +2678,15 @@ fi
 APKBUILD=$(readlink -f "$APKBUILD")
 
 startdir="${APKBUILD%/*}"
-srcdir=${srcdir:-"$startdir/src"}
-pkgbasedir=${pkgbasedir:-"$startdir/pkg"}
-
 repo=${startdir%/*}
 repo=${repo##*/}
+if [ -n "$ABUILD_TMP" ]; then
+	srcdir="$ABUILD_TMP/$repo/${startdir##*/}/src"
+	pkgbasedir="$ABUILD_TMP/$repo/${startdir##*/}/pkg"
+else
+	srcdir="${ABUILD_SRCDIR:-"$startdir/src"}"
+	pkgbasedir="${ABUILD_PKGBASEDIR:-"$startdir/pkg"}"
+fi
 
 aportsgit=${APORTSDIR:-${startdir}}
 repo_template=$aportsgit/$repo/.rootbld-repositories
