@@ -150,6 +150,10 @@ cleanup() {
 			;;
 		esac
 	done
+	if [ -d "$startdir/.abuild/" ]; then
+		msg "Cleanup up .abuild dir"
+		rm -rf "${startdir?}/.abuild/"
+	fi
 }
 
 die() {
@@ -2553,8 +2557,8 @@ fi
 APKBUILD=$(readlink -f "$APKBUILD")
 
 startdir="${APKBUILD%/*}"
-srcdir=${srcdir:-"$startdir/src"}
-pkgbasedir=${pkgbasedir:-"$startdir/pkg"}
+srcdir=${srcdir:-"$startdir/.abuild/src"}
+pkgbasedir=${pkgbasedir:-"$startdir/.abuild/pkg"}
 
 repo=${startdir%/*}
 repo=${repo##*/}
