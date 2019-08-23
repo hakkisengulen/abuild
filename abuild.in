@@ -26,6 +26,7 @@ fi
 : ${ADDGROUP:="abuild-addgroup"}
 : ${CC:="gcc"}
 : ${CXX:="g++"}
+: ${ABUILD_FETCH:="abuild-fetch"}
 
 apk_opt_wait="--wait 30"
 
@@ -391,7 +392,7 @@ uri_fetch() {
 	local uri="$1"
 	mkdir -p "$SRCDEST"
 	msg "Fetching $uri"
-	abuild-fetch -d "$SRCDEST" "$uri"
+	$ABUILD_FETCH -d "$SRCDEST" "$uri"
 }
 
 is_remote() {
