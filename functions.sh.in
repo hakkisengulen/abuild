@@ -54,7 +54,7 @@ hostspec_to_libc() {
 
 readconfig() {
 	local _APORTSDIR _BUILDDIR _PKGDEST _SRCPKGDEST _REPODEST _SRCDEST
-	local _CARCH _CHOST _CTARGET _CPPFLAGS _CFLAGS _CXXFLAGS _LDFLAGS
+	local _CARCH _CENDIAN _CHOST _CTARGET _CPPFLAGS _CFLAGS _CXXFLAGS _LDFLAGS
 	local _JOBS _MAKEFLAGS _PACKAGER _USE_COLORS _USE_CCACHE
 	local gitbase=
 	[ -n "${APORTSDIR+x}" ] && _APORTSDIR=$APORTSDIR
@@ -64,6 +64,7 @@ readconfig() {
 	[ -n "${REPODEST+x}" ] && _REPODEST=$REPODEST
 	[ -n "${SRCDEST+x}" ] && _SRCDEST=$SRCDEST
 	[ -n "${CARCH+x}" ] && _CARCH=$CARCH
+	[ -n "${CENDIAN+x}" ] && _CENDIAN=$CENDIAN
 	[ -n "${CHOST+x}" ] && _CHOST=$CHOST
 	[ -n "${CTARGET+x}" ] && _CTARGET=$CTARGET
 	[ -n "${CPPFLAGS+x}" ] && _CPPFLAGS=$CPPFLAGS
@@ -105,6 +106,7 @@ readconfig() {
 	REPODEST=${_REPODEST-$REPODEST}
 	SRCDEST=${_SRCDEST-$SRCDEST}
 	CARCH=${_CARCH-$CARCH}
+	CENDIAN=${_CENDIAN-$CENDIAN}
 	CHOST=${_CHOST-$CHOST}
 	CTARGET=${_CTARGET-$CTARGET}
 	CPPFLAGS=${_CPPFLAGS-$CPPFLAGS}
@@ -118,6 +120,7 @@ readconfig() {
 	USE_CCACHE=${_USE_CCACHE-$USE_CCACHE}
 
 	[ -z "$CBUILD" ] && CBUILD="$(${APK:-apk} --print-arch 2>/dev/null)"
+	[ -z "$CENDIAN" ] && CENDIAN="$({APK:-apk} --print-endian 2>/dev/null)"
 	[ -z "$CHOST" ] && CHOST="$CBUILD"
 	[ -z "$CTARGET" ] && CTARGET="$CHOST"
 	[ "$(arch_to_hostspec $CBUILD)" != "unknown" ] && CBUILD="$(arch_to_hostspec $CBUILD)"
@@ -125,6 +128,10 @@ readconfig() {
 	[ "$(arch_to_hostspec $CTARGET)" != "unknown" ] && CTARGET="$(arch_to_hostspec $CTARGET)"
 	if [ -z "$CBUILD" ]; then
 		echo "Unable to deduce build architecture. Install apk-tools, or set CBUILD."
+		exit 1
+	fi
+	if [ -z "$CENDIAN" ]; then
+		echo "Unable to deduce build endianness. Install apk-tools 2.11 or later, or set CENDIAN."
 		exit 1
 	fi
 
