@@ -15,12 +15,6 @@ abuild_path=$(readlink -f $0)
 : ${git:=$(command -v git || echo true)}
 export git
 
-if ! [ -f "$sharedir/functions.sh" ]; then
-	echo "$sharedir/functions.sh: not found" >&2
-	exit 1
-fi
-. "$sharedir/functions.sh"
-
 # defaults
 : ${FAKEROOT:="fakeroot"}
 : ${SUDO_APK:="abuild-apk"}
@@ -30,6 +24,12 @@ fi
 : ${CC:="gcc"}
 : ${CXX:="g++"}
 : ${SETFATTR:="setfattr"}
+
+if ! [ -f "$sharedir/functions.sh" ]; then
+	echo "$sharedir/functions.sh: not found" >&2
+	exit 1
+fi
+. "$sharedir/functions.sh"
 
 apk_opt_wait="--wait 30"
 
