@@ -185,10 +185,6 @@ default_sanitycheck() {
 	local i= j= suggestion=
 	msg "Checking sanity of $APKBUILD..."
 	[ -z "$pkgver" ] && die "Missing pkgver in APKBUILD"
-	if [ "$pkgver" != "volatile" ] && [ -z "$nodeps" ]; then
-		$APK version --check --quiet "$pkgver" ||\
-			die "$pkgver is not a valid version"
-	fi
 	[ -z "$pkgrel" ] && die "Missing pkgrel in APKBUILD"
 	# give 0 as it is always valid and give the pkgrel
 	$APK version --check --quiet 0-r"$pkgrel" || \
@@ -211,9 +207,15 @@ default_sanitycheck() {
 		die "provider_priority must be a number"
 	fi
 
-	# check pkgname and subpkgnames
+	# check (sub)pkgname and (sub)pkgver
 	for i in "$pkgname" $subpackages; do
-		verify_pkgname "${i%%:*}" || die "${i%%:*} is not a valid package name"
+		subpkg_set "$i"
+		verify_pkgname "$subpkgname" || die "$subpkgname is not a valid package name"
+		if [ "$subpkgver" != "volatile" ] && [ -z "$nodeps" ]; then
+			$APK version --check --quiet "$subpkgver" ||\
+				die "$subpkgver of $subpkgname is not a valid version"
+		fi
+		subpkg_unset
 	done
 
 	for i in $install; do
@@ -556,16 +558,26 @@ cleancache() {
 }
 
 subpkg_unset() {
-	unset subpkgname subpkgsplit subpkgarch
+	unset subpkgname subpkgsplit subpkgarch subpkgver
 }
 
 subpkg_set() {
+	local _splitarchver=${1#*:}
+	[ "$_splitarchver" = "$1" ] && local _splitarchver=""
+	local _archver=${_splitarchver#*:}
+	[ "$_archver" = "$_splitarchver" ] && local _archver=""
+
 	subpkgname=${1%%:*}
+	subpkgsplit=${_splitarchver%%:*}
+	subpkgarch=${_archver%%:*}
+	subpkgver=${_archver#*:}
 
-	local _splitarch=${1#*:}
-	[ "$_splitarch" = "$1" ] && _splitarch=""
-
-	subpkgsplit=${_splitarch%%:*}
+	[ -z "${subpkgver##*.*}" ] || unset subpkgver
+	[ -z "${subpkgarch##*.*}" ] && { subpkgver=$subpkgarch; unset subpkgarch; }
+	[ -z "${subpkgsplit##*.*}" ] && { subpkgver=$subpkgsplit; unset subpkgsplit; }
+	is_arch $subpkgarch || unset subpkgarch
+	is_arch $subpkgsplit && { subpkgarch=$subpkgsplit; unset subpkgsplit; }
+	is_arch $subpkgver && { subpkgarch=$subpkgver; unset subpkgver; }
 
 	if [ -z "$subpkgsplit" ]; then
 		if is_bashcomp_pkg "$subpkgname"; then
@@ -579,12 +591,15 @@ subpkg_set() {
 		fi
 	fi
 
-	subpkgarch=${_splitarch#*:}
-	if [ "$subpkgarch" = "$_splitarch" -o -z "$subpkgarch" ]; then
+	if [ -z "$subpkgarch" ]; then
 		case "$subpkgname" in
-		*-doc | *-openrc | *-lang | *-lang-* | *sh-completion) subpkgarch="noarch" ;;
-		*) subpkgarch="$pkgarch" ;;
+			*-doc | *-openrc | *-lang | *-lang-* | *sh-completion) subpkgarch="noarch" ;;
+			*) subpkgarch="$pkgarch" ;;
 		esac
+	fi
+	
+	if [ -z "$subpkgver" ]; then
+		subpkgver="$pkgver"
 	fi
 }
 
@@ -595,7 +610,7 @@ cleanpkg() {
 	rm -f "$REPODEST/$repo/src/$pkgname-$pkgver-r$pkgrel.src.tar.gz"
 	for i in $allpackages; do
 		subpkg_set "$i"
-		rm -f "$REPODEST/$repo/${subpkgarch/noarch/$CARCH}/$subpkgname-$pkgver-r$pkgrel.apk"
+		rm -f "$REPODEST/$repo/${subpkgarch/noarch/$CARCH}/$subpkgname-$subpkgver-r$pkgrel.apk"
 	done
 	subpkg_unset
 
@@ -611,7 +626,7 @@ cleanoldpkg() {
 	for i in $allpackages; do
 		subpkg_set "$i"
 		for j in "$REPODEST"/$repo/*/$subpkgname-[0-9]*.apk ; do
-			[ "${j##*/}" = "$subpkgname-$pkgver-r$pkgrel.apk" ] \
+			[ "${j##*/}" = "$subpkgname-$subpkgver-r$pkgrel.apk" ] \
 				&& continue
 			rm -f "$j"
 		done
@@ -875,7 +890,7 @@ prepare_subpackages() {
 	for i in $subpackages; do
 		# call abuild recursively, setting subpkg{dir,name}
 		( subpkg_set "$i"; msg "Running split function $subpkgsplit..."; \
-		  subpkgdir="$pkgbasedir/$subpkgname" subpkgname="$subpkgname" subpkgarch="$subpkgarch" \
+		  subpkgdir="$pkgbasedir/$subpkgname" subpkgname="$subpkgname" subpkgarch="$subpkgarch" subpkgver="$subpkgver" \
 		  "$abuild_path" $forceroot $verbose pre_split $subpkgsplit prepare_package \
 			&& postcheck "$pkgbasedir/$subpkgname" "$subpkgname" ) || return 1
 	done
@@ -1100,7 +1115,7 @@ prepare_metafiles() {
 	echo "# $(date -u -d @$SOURCE_DATE_EPOCH)" >> "$pkginfo"
 	cat >> "$pkginfo" <<-EOF
 		pkgname = $name
-		pkgver = $pkgver-r$pkgrel
+		pkgver = ${subpkgver:-$pkgver}-r$pkgrel
 		pkgdesc = $pkgdesc
 		url = $url
 		builddate = $builddate
@@ -1330,6 +1345,12 @@ is_zshcomp_pkg() {
 # returns true if this is the -fish-completion package
 is_fishcomp_pkg() {
 	test "${1%-fish-completion}" != "$1"
+}
+
+# returns true if string is a supported architecture
+is_arch() {
+	local supportedArch="x86 x86_64 armhf armv7 aarch64 ppc64le s390x noarch"
+	for i in $supportedArch; do test "$1" = "$i" && return; done
 }
 
 # check that noarch is set if needed
@@ -1642,7 +1663,7 @@ normalize_target_path() {
 
 # find which package provides file that symlink points to
 scan_symlink_targets() {
-	local name="$1" dir="$2" datadir="$3"
+	local name="$1" ver="$2" dir="$3" datadir="$4"
 	local symfile= targetpath=
 	cd "$datadir"
 	for symfile in "$pkgbasedir"/.control.*/.symlinks; do
@@ -1654,7 +1675,7 @@ scan_symlink_targets() {
 		while read symlink target; do
 			targetpath=$datadir$(normalize_target_path "$target" "$symlink")
 			if [ -e "$targetpath" ] || [ -L "$targetpath" ]; then
-				echo "$name=$pkgver-r$pkgrel" \
+				echo "$name=$ver" \
 					>> "$d"/.symlinks-needs
 			fi
 		done < "$symfile"
@@ -1705,10 +1726,11 @@ create_apks() {
 		for file in "$pkgbasedir"/.control.*/.PKGINFO; do
 			dir="${file%/.PKGINFO}"
 			name="$(pkginfo_val pkgname $file)"
+			ver="$(pkginfo_val pkgver $file)"
 			datadir="$pkgbasedir"/$name
 			subpkgname=$name
 			scan_shared_objects "$name" "$dir" "$datadir"
-			scan_symlink_targets "$name" "$dir" "$datadir"
+			scan_symlink_targets "$name" "$ver" "$dir" "$datadir"
 		done
 		for file in "$pkgbasedir"/.control.*/.provides-pc; do
 			scan_pkgconfig_depends "$file"
@@ -2184,7 +2206,7 @@ apk_up2date() {
 	local i s
 	for i in $allpackages; do
 		subpkg_set "$i"
-		if [ ! -f "$REPODEST/$repo/${subpkgarch/noarch/$CARCH}/$subpkgname-$pkgver-r$pkgrel.apk" ]; then
+		if [ ! -f "$REPODEST/$repo/${subpkgarch/noarch/$CARCH}/$subpkgname-$subpkgver-r$pkgrel.apk" ]; then
 			subpkg_unset
 			return 1
 		fi
@@ -2214,7 +2236,7 @@ abuildindex_up2date() {
 		subpkg_set "$i"
 		local dir="$REPODEST"/$repo/${subpkgarch/noarch/$CARCH}
 		local idx="$dir"/APKINDEX.tar.gz
-		local file="$dir"/$subpkgname-$pkgver-r$pkgrel.apk
+		local file="$dir"/$subpkgname-$subpkgver-r$pkgrel.apk
 
 		# if any file is missing or .apk is newer then index
 		# the index needs to be updated
@@ -2513,7 +2535,7 @@ listpkg() {
 	getpkgver || return 1
 	for name in $allpackages ; do
 		subpkg_set $name
-		echo "$subpkgname-$pkgver-r$pkgrel.apk"
+		echo "$subpkgname-$subpkgver-r$pkgrel.apk"
 	done
 	subpkg_unset
 }
