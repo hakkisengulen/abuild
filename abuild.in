@@ -2551,7 +2551,7 @@ rootbld() {
 	# See https://gitlab.alpinelinux.org/alpine/abuild/-/issues/10094
 	mkusers
 
-	BUILD_ROOT=$(mktemp -d /var/tmp/abuild.XXXXXXXXXX)
+	BUILD_ROOT=$(mktemp -d ${TMPDIR:-/var/tmp}/abuild.XXXXXXXXXX)
 
 	mkdir -p "$BUILD_ROOT/proc" "$BUILD_ROOT/etc/apk/keys" \
 		"$BUILD_ROOT/$ABUILD_USERDIR" "$BUILD_ROOT/$aportsgit" \
