@@ -273,6 +273,26 @@ error2() {
 	printf "           %s\n" "$1" >&2
 }
 
+lowercase() {
+	str=$1
+	for pair in Aa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn Oo Pp Qq Rr Ss Tt Uu Vv Ww Xx Yy Zz; do
+		orig=${pair:0:1}
+		repl=${pair:1:1}
+		str=${str//"$orig"/"$repl"}
+	done
+	echo "$str"
+}
+
+uppercase() {
+	str=$1
+	for pair in aA bB cC dD eE fF gG hH iI jJ kK lL mM nN oO pP qQ rR sS tT uU vV wW xX yY zZ; do
+		orig=${pair:0:1}
+		repl=${pair:1:1}
+		str=${str//"$orig"/"$repl"}
+	done
+	echo "$str"
+}
+
 set_xterm_title() {
 	if [ "$TERM" = xterm ] && [ -n "$USE_COLORS" ]; then
 		 printf "\033]0;$1\007" >&2

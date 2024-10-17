@@ -7,7 +7,9 @@ init_tests \
 	funcs_check_missing_apk \
 	funcs_check_missing_git \
 	funcs_check_env_set_but_empty \
-	funcs_check_defconfig
+	funcs_check_defconfig \
+	funcs_check_lowercase \
+	funcs_check_uppercase
 
 FUNCS=$(atf_get_srcdir)/../functions.sh
 
@@ -84,4 +86,16 @@ funcs_check_defconfig_body() {
 		CFLAGS="envcflags" atf_check \
 		-o match:"envcflags" \
 		sh -e -c " . $FUNCS; echo \"\$CFLAGS\""
+}
+
+funcs_check_lowercase_body() {
+	atf_check \
+		-o match:"aabcdefghijklkmnopqrstuvwxyz" \
+		sh -e -c " . $FUNCS; lowercase 'AABCDEFGHIJKLKMNOPQRSTUVWXYZ'"
+}
+
+funcs_check_uppercase_body() {
+	atf_check \
+		-o match:"AABCDEFGHIJKLKMNOPQRSTUVWXYZ" \
+		sh -e -c " . $FUNCS; uppercase 'aabcdefghijklkmnopqrstuvwxyz'"
 }
