@@ -2406,7 +2406,7 @@ apk_add_makedeps() {
 	done < "$repo_template"
 
 	eval "$SUDO_APK" add --no-interactive "$apk_opt_wait" "$repo_args" \
-		--virtual .${prefix}depends-$pkgname "\$@" || return
+		--virtual .${prefix}depends-$pkgname=$pkgver-r$pkgrel "\$@" || return
 }
 
 # build and install dependencies
