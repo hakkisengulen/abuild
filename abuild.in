@@ -1865,7 +1865,7 @@ create_apks() {
 			--xattrs-exclude=security.selinux \
 			--owner-map="$pkgbasedir"/.owner-map \
 			--group-map="$pkgbasedir"/.group-map \
-			| abuild-tar --hash | $gzip -n -9 >"$dir"/data.tar.gz
+			| abuild-tar --hash | $gzip -n "-$COMPRESS" >"$dir"/data.tar.gz
 
 		msg "Create checksum..."
 		# append the hash for data.tar.gz
@@ -1876,7 +1876,7 @@ create_apks() {
 		# control.tar.gz
 		cd "$dir"
 		apk_tar < .metafiles | abuild-tar --cut \
-			| $gzip -n -9 > control.tar.gz
+			| $gzip -n "-$COMPRESS" > control.tar.gz
 		abuild-sign -q control.tar.gz || exit 1
 
 		msg "Create $apk"
@@ -2008,7 +2008,7 @@ default_doc() {
 			fi
 		done
 
-		[ $islink -eq 0 ] && $gzip -n -9 "$name"
+		[ $islink -eq 0 ] && $gzip -n "-$COMPRESS" "$name"
 	done
 
 	rm -f "$subpkgdir/usr/share/info/dir"

@@ -6,6 +6,10 @@
 # uncomment line below to enable ccache support.
 #USE_CCACHE=1
 
+# uncomment line below to adjust how much to compress the packages
+# where 1 is fastest, and 9 is most compressed
+#COMPRESS=9
+
 # where downloaded files are stored
 #SRCDEST=/var/cache/distfiles
 
