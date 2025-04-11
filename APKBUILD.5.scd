@@ -174,8 +174,9 @@ file.
 	virtual provider.
 
 *replaces*
-	Specifies packages that the package replaces. This is typically
-	used for packages renamed by upstream.
+	Specifies packages that the package should replace files from when
+	both are installed. Due to an apk bug (apk-tools#10851) this is also
+	typically needed for packages renamed by upstream.
 
 *replaces_priority*
 	Specifies the numeric value that is used by apk(8) when multiple
