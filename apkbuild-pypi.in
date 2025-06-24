@@ -299,7 +299,19 @@ sub find_package_name {
 sub get_data {
     my ($package) = @_;
     my $response = $ua->get("https://pypi.org/pypi/$package/json");
-    $response->is_success or die $response->status_line;
+
+    unless($response->is_success)
+    {
+        if ($response->code == 404)
+        {
+            die "Error: PyPi package '$package' not found\n";
+        }
+        else
+        {
+            die "Error: HTTP " . $response->status_line;
+        }
+    }
+
     my $distdata = $json->decode($response->decoded_content);
 
     return $distdata;
