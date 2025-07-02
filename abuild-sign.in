@@ -32,7 +32,11 @@ do_sign() {
 		set -e
 		cd "$repo"
 		sig=".SIGN.$sigtype.$keyname"
-		$openssl dgst $dgstargs -sign "$privkey" -out "$sig" "$i"
+		if [ -n "$signer" ]; then
+			$signer $dgstargs "$privkey" "$i" "$sig"
+		else
+			$openssl dgst $dgstargs -sign "$privkey" -out "$sig" "$i"
+		fi
 
 		if [ -n "$SOURCE_DATE_EPOCH" ]; then
 			touch -h -d "@$SOURCE_DATE_EPOCH" "$sig"
@@ -61,6 +65,9 @@ usage() {
 		  -k, --private KEY  The private key to use for signing
 		  -p, --public KEY   The name of public key. apk add will look for
 		                     /etc/apk/keys/KEY
+		  -s, --signer PATH  Sign packages with PATH executable. It will be called
+		                     as follows:
+		                     PATH (-sha1|-sha256) PRIVKEY_FILE INPUT_FILE OUTPUT_FILE
 		  -t, --type TYPE    The signature type RSA or RSA256
 		  -q, --quiet
 		  -h, --help         Show this help
@@ -71,6 +78,7 @@ usage() {
 check_installed=false
 privkey="$PACKAGER_PRIVKEY"
 pubkey=
+signer=
 quiet=
 
 args=$(getopt -o ek:p:t:qh --long installed,private:,public:,type:,quiet,help -n "$program" -- "$@")
@@ -84,6 +92,7 @@ while true; do
 		-e|--installed) check_installed=true;;
 		-k|--private) privkey=$2; shift;;
 		-p|--public) pubkey=$2; shift;;
+		-s|--signer) signer=$2; shift;;
 		-t|--type) sigtype=$2; shift;;
 		-q|--quiet) quiet=1;; # suppresses msg
 		-h|--help) usage; exit;;
