@@ -2118,6 +2118,8 @@ default_dev() {
 			usr/lib/qt*/mkspecs usr/lib/cmake usr/share/cmake \
 			usr/lib/glade/modules usr/share/glade/catalogs \
 			$(find . -name include -type d) \
+			$(find usr/lib/ocaml -name '*.cmt' -o -name '*.cmti' -o \
+				-name '*.ml' -o -name '*.mli' 2>/dev/null) \
 			$(subpackage_types_has static || find $libdirs \
 				-name '*.a' 2>/dev/null) \
 			$(find $libdirs -name '*.[cho]' \
