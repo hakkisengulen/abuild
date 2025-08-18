@@ -1963,6 +1963,14 @@ update_abuildrepo_index() {
 		  chmod 644 APKINDEX.tar.gz.$$ && \
 		  mv APKINDEX.tar.gz.$$ APKINDEX.tar.gz \
 		) || (rm -f APKINDEX.tar.gz.$$ ; die "Failed to create index")
+		msg "Creating v3 index..."
+		{
+			$APK convndx --quiet --sign-key "$PACKAGER_PRIVKEY" APKINDEX.tar.gz > Packages.adb.$$ && \
+			mv Packages.adb.$$ Packages.adb
+		} || {
+			rm -f Packages.adb.$$
+			warning "Failed to create v3 index (ignoring failure)"
+		}
 	done
 	cd "$oldpwd"
 }
