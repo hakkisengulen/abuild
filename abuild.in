@@ -1756,22 +1756,16 @@ scan_symlink_targets() {
 # check if python3 site packages are installed and depend on a compatible version
 scan_python3_dependency() {
 	local controldir="$2" datadir="$3"
-	local dir_count=0
 	local site_pkg_dir
 	for site_pkg_dir in "$datadir"/usr/lib/python3*/site-packages; do
 		if ! [ -d "$site_pkg_dir" ]; then
 			# empty iteration
 			continue
 		fi
-		dir_count=$((dir_count + 1))
-		if [ "$dir_count" -gt 1 ]; then
-			error "package contains python3 modules for conflicting python3 versions"
-			return 1
-		fi
 		local pyver="${site_pkg_dir##*usr/lib/python}"
 		pyver="${pyver%%/*}"
 		if [ -n "$pyver" ] && [ "${subpkgname:-$pkgname}" != python3 ]; then
-			echo "python3~$pyver" \
+			echo "python$pyver" \
 				>> "$controldir"/.python3-needs
 		fi
 	done
