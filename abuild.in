@@ -15,6 +15,7 @@ abuild_path=$(readlink -f $0)
 
 : ${git:=$(command -v git || echo true)}
 export git
+: ${ocamldeps:=$(command -v /usr/lib/rpm/ocamldeps.sh || echo true)}
 
 if ! [ -f "$sharedir/functions.sh" ]; then
 	echo "$sharedir/functions.sh: not found" >&2
@@ -1355,6 +1356,17 @@ prepare_py_provides() {
 	done
 }
 
+prepare_ocaml_provides() {
+	if ! options_has "!tracedeps"; then
+		find "${subpkgdir:-$pkgdir}" -type f \( \
+			-name '*.cm[aiox]' -o -name '*.cmxa' \) \
+			| PATH="$pkgbasedir/$pkgname/usr/bin:$PATH" $ocamldeps --provides \
+			| sed -e 's/^ocaml(/ocaml-intf:/' \
+				-e 's/^ocamlx(/ocaml-impl:/' \
+				-e 's/) = /:/'
+	fi > "$controldir"/.provides-ocaml
+}
+
 # check if dir has arch specific binaries
 dir_has_arch_binaries() {
 	local dir="$1"
@@ -1424,6 +1436,7 @@ prepare_package() {
 	prepare_pkgconfig_provides
 	prepare_command_provides
 	prepare_py_provides
+	prepare_ocaml_provides
 	archcheck
 }
 
@@ -1536,6 +1549,11 @@ trace_apk_deps() {
 		autodeps="$autodeps $i"
 	done
 
+	# ocaml dependencies
+	for i in $(sort -u "$dir"/.ocaml-needs 2>/dev/null); do
+		autodeps="$autodeps $i"
+	done
+
 	# debuginfo conflict dependencies
 	local ver=$pkgver-r$pkgrel
 	for i in $(sort -u "$dir"/.debug-target-pkgs 2>/dev/null); do
@@ -1579,6 +1597,13 @@ trace_apk_deps() {
 	fi
 	if [ -f "$dir"/.provides-py ]; then
 		sed 's/^/provides = /' "$dir"/.provides-py | sort -u \
+			>> "$dir"/.PKGINFO
+	fi
+	if [ -s "$dir"/.provides-ocaml ]; then
+		if ! grep '^provider_priority = ' "$dir"/.PKGINFO; then
+			echo "provider_priority = 1" >> "$dir"/.PKGINFO
+		fi
+		sed 's/^/provides = /' "$dir"/.provides-ocaml | sort -u \
 			>> "$dir"/.PKGINFO
 	fi
 	for i in $autodeps; do
@@ -1751,6 +1776,19 @@ scan_python3_dependency() {
 	done
 }
 
+scan_ocaml_dependency() {
+	local controldir="$2" datadir="$3"
+
+	find "$datadir" -type f \( \
+		-name '*.cm[aiox]' -o -name '*.cmxa' \) \
+		| PATH="$pkgbasedir/$pkgname/usr/bin:$PATH" $ocamldeps --requires \
+		| sed -e 's/^ocaml(/ocaml-intf:/' \
+			-e 's/^ocamlx(/ocaml-impl:/' \
+			-e 's/) = /:/' \
+		| { grep -v -x -F -f "$controldir"/.provides-ocaml || [ $? = 1 ]; } \
+		> "$controldir"/.ocaml-needs
+}
+
 # find the packages containing the binaries corresponding to the debug files
 scan_debuginfo_targets() {
 	local root=$3/usr/lib/debug
@@ -1818,6 +1856,7 @@ create_apks() {
 			scan_shared_objects "$name" "$dir" "$datadir"
 			scan_symlink_targets "$name" "$dir" "$datadir"
 			scan_python3_dependency "$name" "$dir" "$datadir"
+			scan_ocaml_dependency "$name" "$dir" "$datadir"
 			scan_debuginfo_targets "$name" "$dir" "$datadir"
 		done
 		for file in "$pkgbasedir"/.control.*/.provides-pc; do
@@ -2064,6 +2103,8 @@ default_dev() {
 			usr/lib/qt*/mkspecs usr/lib/cmake usr/share/cmake \
 			usr/lib/glade/modules usr/share/glade/catalogs \
 			$(find . -name include -type d) \
+			$(find usr/lib/ocaml -name '*.cmt' -o -name '*.cmti' -o \
+				-name '*.ml' -o -name '*.mli' 2>/dev/null) \
 			$(subpackage_types_has static || find $libdirs \
 				-name '*.a' 2>/dev/null) \
 			$(find $libdirs -name '*.[cho]' \
