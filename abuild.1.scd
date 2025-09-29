@@ -150,11 +150,15 @@ other related operations.
 
 	This list of values is not exhaustive.
 
+*CBUILD*
+	Arch or hostspec of the host building the packages.
+
 *CHOST*
-	Generate packages for given arch or hostspec.
+	Arch or hostspec where produced packages will run.
 
 *CTARGET*
-	Generate compiler for given arch or hostspec.
+	Arch or hostspec for which the resulting packages will compile. Applies
+	mostly to compilers and related tools.
 
 *PACKAGER*
 	Name and email of the packages in RFC5322 format.
