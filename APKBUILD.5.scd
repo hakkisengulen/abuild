@@ -204,6 +204,9 @@ file.
 	When multiple subpackages are specified their split functions are
 	executed in the order in which they occur in *subpackages*.
 
+	Variables that can be modified in the *package* function can also be
+	modified in split functions.
+
 *triggers*
 	Specifies a trigger script used by the package. A trigger script
 	is a shell script that is called whenever monitored files or
@@ -411,6 +414,9 @@ the exception of *package*, are not strictly required.
 	a metapackage), you must use `mkdir -p "$pkgdir"` to skip the
 	package phase.
 
+	In this function the following variables may be modified if needed:
+	*pkgdesc*, *url*, *license*, *depends*, *install_if*, *provides*,
+	*provider_priority*, *replaces*, *replaces_priority*.
 
 ## Install Scripts
 
