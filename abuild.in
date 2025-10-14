@@ -1756,8 +1756,7 @@ scan_pkgconfig_depends() {
 		i=${i#pc:}
 		PKG_CONFIG_PATH="$datadir"/usr/lib/pkgconfig:"$datadir"/usr/share/pkgconfig \
 				pkg-config \
-				--print-requires \
-				--print-requires-private ${i%=*} \
+				--print-requires  ${i%=*} \
 				| sed -E 's/\s*([<>=]+)\s*/\1/' \
 				| while read pc; do
 			# only add files that are not self provided
