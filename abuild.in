@@ -1881,10 +1881,9 @@ update_abuildrepo_index() {
 	for i in $allpackages; do
 		subpkg_set "$i"
 		##NOARCH: These packages are really in $CARCH and do not need their
-		# own repository. --rewrite-arch is used below to make sure the index
-		# thinks they are for $CARCH and apk-tools will fetch them from
-		# correct URL path. Remainder of the script uses $(arch2dir "$subpkgarch")
-		# when expanding to the target repository path.
+		# own subdir. --pkgname-spec is used below to make sure apk-tools
+		# will fetch them from correct URL path. Remainder of the script uses
+		# $(arch2dir "$subpkgarch") when expanding to the target repository path.
 		[ "$subpkgarch" = "noarch" ] && subpkgarch="$CARCH"
 		list_has "$subpkgarch" $allarch || allarch="$allarch $subpkgarch"
 	done
@@ -1900,16 +1899,17 @@ update_abuildrepo_index() {
 
 		msg "Updating the $repo/$i repository index..."
 		local oldindex=
-		if [ -f APKINDEX.tar.gz ]; then
-			oldindex="--index APKINDEX.tar.gz"
+		if [ -f Packages.adb ]; then
+			oldindex="--index Packages.adb"
 		fi
-		( $APK index --no-warnings --quiet $oldindex --output APKINDEX.tar.gz.$$ \
-			--description "$DESCRIPTION" --rewrite-arch $i *.apk && \
-		  msg "Signing the index..." && \
-		  abuild-sign -q APKINDEX.tar.gz.$$ && \
-		  chmod 644 APKINDEX.tar.gz.$$ && \
-		  mv APKINDEX.tar.gz.$$ APKINDEX.tar.gz \
-		) || (rm -f APKINDEX.tar.gz.$$ ; die "Failed to create index")
+		{
+			$APK mkndx --sign-key "$PACKAGER_PRIVKEY" --quiet $oldindex --output Packages.adb.$$ \
+				--description "$DESCRIPTION" *.apk --pkgname-spec "$i/\${name}-\${version}.apk" &&
+			mv Packages.adb.$$ Packages.adb
+		} || {
+			rm -f Packages.adb.$$
+			die "Failed to create index"
+		}
 	done
 	cd "$oldpwd"
 }
@@ -2301,7 +2301,7 @@ abuildindex_up2date() {
 	for i in $allpackages; do
 		subpkg_set "$i"
 		dir="$REPODEST/$repo/$(arch2dir "$subpkgarch")"
-		local idx="$dir"/APKINDEX.tar.gz
+		local idx="$dir"/Packages.adb
 		local file="$dir"/$subpkgname-$pkgver-r$pkgrel.apk
 
 		# if any file is missing or .apk is newer then index
@@ -2861,7 +2861,7 @@ usage() {
 		 -c  Enable colored output
 		 -C  Change directory before running any commands
 		 -d  Disable dependency checking
-		 -D  Set APKINDEX description (default: \$repo \$(git describe))
+		 -D  Set Packages.adb description (default: \$repo \$(git describe))
 		 -f  Force specified cmd (skip checks: apk up to date, arch)
 		 -F  Force run as root
 		 -h  Show this help

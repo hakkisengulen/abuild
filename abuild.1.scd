@@ -28,7 +28,7 @@ other related operations.
 	Disable dependency checking
 
 *-D DESCRIPTION*
-	Set APKINDEX description (default: *$repo $(git describe)*)
+	Set Packages.adb description (default: *$repo $(git describe)*)
 
 *-f*
 	Force specified cmd (skip checks: apk up to date, arch)
