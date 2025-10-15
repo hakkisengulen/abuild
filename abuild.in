@@ -1761,18 +1761,18 @@ human_size() {
 create_apks() {
 	local file= dir= ver= apk= datadir= size= i= gzip=
 	gzip=$(command -v pigz || echo gzip)
-	if ! options_has "keepdirs"; then
-		rmdir "$pkgdir"/usr/lib \
-			"$pkgdir"/usr/bin \
-			"$pkgdir"/usr/share \
-			"$pkgdir"/usr \
-			"$pkgdir"/etc/ \
-			"$pkgdir"/lib/ \
-			2>/dev/null || :
-	fi
 
 	for i in $allpackages; do
 		subpkg_set "$i"
+		if ! options_has "keepdirs"; then
+			rmdir "$subpkgdir"/usr/lib \
+				"$subpkgdir"/usr/bin \
+				"$subpkgdir"/usr/share \
+				"$subpkgdir"/usr \
+				"$subpkgdir"/etc/ \
+				"$subpkgdir"/lib/ \
+				2>/dev/null || :
+		fi
 		if ! options_has "!tracedeps"; then
 			dir="$pkgbasedir"/.control.$subpkgname
 			datadir="$pkgbasedir"/$subpkgname
