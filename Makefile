@@ -8,10 +8,10 @@ sharedir		?= $(prefix)/share/$(PACKAGE)
 zshdir		?= $(prefix)/share/zsh/site-functions
 mandir		?= $(prefix)/share/man
 
-SCRIPTS		:= abuild abuild-keygen abuild-sign newapkbuild \
+SCRIPTS		:= abuild abuild-keygen newapkbuild \
 		   abump apkgrel buildlab apkbuild-cpan apkbuild-pypi checkapk \
 		   apkbuild-gem-resolver
-USR_BIN_FILES	:= $(SCRIPTS) abuild-tar abuild-gzsplit abuild-sudo abuild-fetch abuild-rmtemp
+USR_BIN_FILES	:= $(SCRIPTS) abuild-sudo abuild-fetch abuild-rmtemp
 MAN_1_PAGES	:= newapkbuild.1 abuild.1 abump.1
 MAN_5_PAGES	:= APKBUILD.5 abuild.conf.5
 SAMPLES		:= sample.APKBUILD sample.initd sample.confd \
@@ -41,20 +41,6 @@ SED_REPLACE	:= -e 's:@VERSION@:$(FULL_VERSION):g' \
 			-e 's:@prefix@:$(prefix):g' \
 			-e 's:@sysconfdir@:$(sysconfdir):g' \
 			-e 's:@sharedir@:$(sharedir):g' \
-
-SSL_CFLAGS	?= $(shell pkg-config --cflags openssl)
-SSL_LDFLAGS	?= $(shell pkg-config --cflags openssl)
-SSL_LIBS	?= $(shell pkg-config --libs openssl)
-ZLIB_LIBS	?= $(shell pkg-config --libs zlib)
-
-OBJS-abuild-tar  = abuild-tar.o
-CFLAGS-abuild-tar.o = $(SSL_CFLAGS)
-LDFLAGS-abuild-tar = $(SSL_LDFLAGS)
-LIBS-abuild-tar = $(SSL_LIBS)
-LIBS-abuild-tar.static = $(LIBS-abuild-tar)
-
-OBJS-abuild-gzsplit = abuild-gzsplit.o
-LDFLAGS-abuild-gzsplit = $(ZLIB_LIBS)
 
 OBJS-abuild-sudo = abuild-sudo.o
 OBJS-abuild-fetch = abuild-fetch.o
@@ -93,17 +79,8 @@ clean:
 abuild-sudo: abuild-sudo.o
 	$(LINK)
 
-abuild-tar: abuild-tar.o
-	$(LINK)
-
 abuild-fetch: abuild-fetch.o
 	$(LINK)
-
-abuild-gzsplit: abuild-gzsplit.o
-	$(LINK)
-
-abuild-tar.static: abuild-tar.o
-	$(CC) -static $(CPPFLAGS) $(CFLAGS) $(CFLAGS-$@) $^ -o $@ $(LIBS-$@)
 
 help:
 	@echo "$(P) makefile"
@@ -147,14 +124,10 @@ install: $(USR_BIN_FILES) $(SAMPLES) $(MAN_PAGES) $(AUTOTOOLS_TOOLCHAIN_FILES) d
 
 	install -D -m 644 -t $(DESTDIR)/$(zshdir)/ $(ZSH_COMPLETIONS)
 
-depends depend:
-	sudo apk add --no-cache -U --virtual .abuild-depends openssl-dev openssl-libs-static zlib-dev
-
 .gitignore: Makefile
 	echo "*.tar.bz2" > $@
 	for i in $(USR_BIN_FILES); do\
 		echo $$i >>$@;\
 	done
-
 
 .PHONY: install

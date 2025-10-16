@@ -5,12 +5,9 @@
 Kyuafile
 abuild
 abuild-fetch
-abuild-gzsplit
 abuild-keygen
 abuild-rmtemp
-abuild-sign
 abuild-sudo
-abuild-tar
 abuild.conf
 abump
 ap
