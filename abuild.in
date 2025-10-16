@@ -982,12 +982,13 @@ lang() {
 # echo last commit hash id
 git_last_commit() {
 	$git ls-files --error-unmatch "$APKBUILD" >/dev/null 2>&1 \
-		&& $git rev-list -n 1 HEAD -- "$startdir"
+		&& $git rev-list -n 1 HEAD -- "$startdir" \
+		|| echo 0000000000000000000000000000000000000000
 }
 
 # date of last commit
 git_last_commit_epoch() {
-	$git log -1 --format=%cd --date=unix $1 -- "$startdir"
+	$git log -1 --format=%cd --date=unix "$1" -- "$startdir" 2>/dev/null || :
 }
 
 get_maintainer() {
@@ -1103,41 +1104,11 @@ check_depver() {
 prepare_metafiles() {
 	local name=${subpkgname:-$pkgname}
 	local pkginfo="$controldir"/.PKGINFO
-	local i size
+	local i
 
 	cd "${subpkgdir:-$pkgdir}"
+
 	mkdir -p "$controldir"
-	local builddate="$SOURCE_DATE_EPOCH"
-
-	# Fix package size on several filesystems
-	case "$(stat -f -c "%T" .)" in
-	btrfs|ecryptfs|zfs)
-		sync;;
-	esac
-
-	size=$(
-		set -o pipefail
-		{ echo 0; find . -type f -exec stat -c '%d:%i %s' -- {} + |
-		awk '!x[$1]++ {print $2}'; } | paste -sd+ - | bc | tr -d '\\\n'
-	)
-	# If package contains only empty files (or only install scripts), the size
-	# might be 0. But due to apk-tools 2 considering packages with size = 0
-	# virtual, nothing is extracted (and no scripts are ran). That will be
-	# solved in apk-tools 3. As a workaround we can set the size to 1 if any
-	# files are present or install scripts are defined.
-	if [ "$size" = 0 ]; then
-		if [ -n "$(find . ! -name .)" ]; then
-			size=1
-		else
-			for i in $install $triggers; do
-				local j=${i%=*}
-				[ "${j%.*}" = "$name" ] && {
-					size=1
-					break
-				}
-			done
-		fi
-	fi
 
 	if [ "$arch" != "$apkbuild_arch" ]; then
 		local msg="Split function set arch=\"$arch\" for $name, use subpackages=pkg:split:arch format instead"
@@ -1150,16 +1121,9 @@ prepare_metafiles() {
 		die 'Internal error! ${subpkgarch:-$pkgarch} should never be "all"'
 	fi
 
-	cat >> "$pkginfo" <<-EOF
-		pkgname = $name
-		pkgver = $pkgver-r$pkgrel
+	cat > "$pkginfo" <<-EOF
 		pkgdesc = $pkgdesc
 		url = $url
-		builddate = $builddate
-		packager = Buildozer <alpine-devel@lists.alpinelinux.org>
-		size = $size
-		arch = ${subpkgarch:-$pkgarch}
-		origin = $pkgname
 	EOF
 	local deps
 	deps="$depends"
@@ -1173,17 +1137,6 @@ prepare_metafiles() {
 				break
 			fi
 		done
-	fi
-
-	# store ABUILD_LAST_COMMIT in global var so we only call git once
-	if [ -z "$ABUILD_LAST_COMMIT" ]; then
-		ABUILD_LAST_COMMIT="$(git_last_commit)"
-	fi
-	echo "commit = $ABUILD_LAST_COMMIT" >> "$pkginfo"
-
-	get_maintainer
-	if [ -n "$maintainer" ]; then
-		echo "maintainer = $maintainer" >> "$pkginfo"
 	fi
 
 	if [ -n "$replaces_priority" ]; then
@@ -1208,29 +1161,9 @@ prepare_metafiles() {
 		check_depver "$i" || die "Invalid version in provides: $i"
 		echo "provides = $i" >> "$pkginfo"
 	done
-	for i in $triggers; do
-		local f=${i%=*}
-		local dirs=${i#*=}
-		[ "${f%.trigger}" != "$name" ] && continue
-		echo "triggers = ${dirs//:/ }" >> "$pkginfo"
-	done
 	if [ -n "$install_if" ]; then
 		echo "install_if = $(echo $install_if)" >> "$pkginfo"
 	fi
-
-	local metafiles=".PKGINFO"
-	for i in $install $triggers; do
-		local f=${i%=*}
-		local n=${f%.*}
-		if [ "$n" != "$name" ]; then
-			continue
-		fi
-		script=${f#$name}
-		msg "Adding $script"
-		install -m 0755 "$startdir/$f" "$controldir/$script" || return 1
-		metafiles="$metafiles $script"
-	done
-	printf %s "$metafiles" | tr ' ' '\0' > "$controldir"/.metafiles
 }
 
 prepare_trace_rpaths() {
@@ -1759,8 +1692,7 @@ human_size() {
 }
 
 create_apks() {
-	local file= dir= ver= apk= datadir= size= i= gzip=
-	gzip=$(command -v pigz || echo gzip)
+	local i
 
 	for i in $allpackages; do
 		subpkg_set "$i"
@@ -1774,8 +1706,8 @@ create_apks() {
 				2>/dev/null || :
 		fi
 		if ! options_has "!tracedeps"; then
-			dir="$pkgbasedir"/.control.$subpkgname
-			datadir="$pkgbasedir"/$subpkgname
+			local dir="$pkgbasedir"/.control.$subpkgname
+			local datadir="$pkgbasedir"/$subpkgname
 			scan_shared_objects "$subpkgname" "$dir" "$datadir"
 			scan_symlink_targets "$subpkgname" "$dir" "$datadir"
 			scan_python3_dependency "$subpkgname" "$dir" "$datadir"
@@ -1785,65 +1717,92 @@ create_apks() {
 	done
 	subpkg_unset
 
-	for i in root $pkgusers; do
-		printf '%s %s:0\n' "$i" "$i"
-	done > "$pkgbasedir"/.owner-map
-	for i in root $pkggroups; do
-		printf '%s %s:0\n' "$i" "$i"
-	done > "$pkgbasedir"/.group-map
+	get_maintainer
 
-	local name ver size subpkgarch sha256
-	for file in "$pkgbasedir"/.control.*/.PKGINFO; do
-		local dir="${file%/.PKGINFO}"
-		name=$(pkginfo_val pkgname "$file")
-		ver=$(pkginfo_val pkgver "$file")
-		size=$(pkginfo_val size "$file")
-		local apk=$name-$ver.apk
-		local datadir="$pkgbasedir"/$name
-		subpkgname=$name
-		subpkgarch=$(pkginfo_val arch "$file")
+	# Fix package size on several filesystems
+	# TODO check if this is still needed
+	case "$(stat -f -c "%T" "$pkgbasedir")" in
+	btrfs|ecryptfs|zfs) sync;;
+	esac
+
+	local size
+	for i in $allpackages; do
+		subpkg_set "$i"
+		local name=$subpkgname
+		local dir="$pkgbasedir"/.control.$name
+		local file="$dir/.PKGINFO"
+		local apk=$name-$pkgver-r$pkgrel.apk
+
+		trace_apk_deps "$name" "$dir" "$subpkgarch"
+		msg "Create $apk"
+		set --
+		for i in $install $triggers; do
+			local f=${i%=*}
+			local n=${f%.*}
+			if [ "$n" != "$name" ]; then
+				continue
+			fi
+			local script=${f#"$name."}
+			if [ "$script" = trigger ]; then
+				set -- "$@" --trigger "${i#"$f"}"
+			fi
+			set -- "$@" --script "$script:$startdir/$f"
+		done
+
+		for i in "$pkgbasedir/$name"/* "$pkgbasedir/$name"/.[!.]* "$pkgbasedir/$name"/..?*; do
+			if [ -L "$i" ] || [ -e "$i" ]; then
+				# set --files conditionally to allow 0 size packages
+				set -- "$@" --files "$pkgbasedir/$name"
+				break
+			fi
+		done
+
+		set -- \
+			--sign-key "$PACKAGER_PRIVKEY" \
+			--compat 3.0.0_pre3 \
+			--info name:"$name" \
+			--info version:"$pkgver-r$pkgrel" \
+			--info description:"$(pkginfo_val pkgdesc "$file")" \
+			--info arch:"$subpkgarch" \
+			--info license:"$(pkginfo_val license "$file")" \
+			--info origin:"$pkgname" \
+			--info maintainer:"$maintainer" \
+			--info url:"$(pkginfo_val url "$file")" \
+			--info repo-commit:"$ABUILD_LAST_COMMIT" \
+			--info build-time:"$SOURCE_DATE_EPOCH" \
+			--info provider-priority:"$(pkginfo_val provider_priority "$file")" \
+			--info depends:"$(pkginfo_val depend "$file")" \
+			--info provides:"$(pkginfo_val provides "$file")" \
+			--info replaces:"$(pkginfo_val replaces "$file")" \
+			--info install-if:"$(pkginfo_val install_if "$file")" \
+			--info replaces-priority:"$(pkginfo_val replaces_priority "$file")" \
+			"$@"
+
+		if command -v pigz >/dev/null; then
+			(
+				set -o pipefail
+				$APK mkpkg --compress none --stdout "$@" | {
+					printf ADBd
+					# Strip zlib headers
+					pigz -z -n -9 | tail -c +3 | head -c -4
+				} > "$dir"/package.apk
+			)
+		else
+			$APK mkpkg --compress deflate:9 --output "$dir"/package.apk "$@"
+		fi
+
+		size=$($APK adbdump "$dir"/package.apk | awk '$1 == "installed-size:" {print $2}')
+		msg "Package size: $(echo "$size" | human_size)"
 
 		# See https://gitlab.alpinelinux.org/alpine/tsc/-/issues/16
 		if ! options_has "bigdocs" && is_doc_pkg "$name" && [ "$size" -gt "$doc_threshold" ]; then
 			warning "The -doc subpackage is unusually large, consider splitting it"
 		fi
 
-		trace_apk_deps "$name" "$dir" "$subpkgarch"
-		msg "Package size: $(echo "$size" | human_size)"
-		msg "Compressing data..."
-		(
-		cd "$datadir"
-		# data.tar.gz
-		set -- *
-		if [ "$1" != '*' ]; then
-			# normalize timestamps
-			find "$@" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
-
-			# explicitly sort package content
-			find "$@" -print0
-		fi | LC_ALL=C sort -z | apk_tar -T - --xattrs \
-			--xattrs-exclude=security.selinux \
-			--owner-map="$pkgbasedir"/.owner-map \
-			--group-map="$pkgbasedir"/.group-map \
-			| abuild-tar --hash | $gzip -n -9 >"$dir"/data.tar.gz
-
-		msg "Create checksum..."
-		# append the hash for data.tar.gz
-		sha256=$(sha256sum "$dir"/data.tar.gz | cut -f1 -d' ')
-		echo "datahash = $sha256" >> "$dir"/.PKGINFO
-		touch -h -d "@$SOURCE_DATE_EPOCH" "$dir"/.PKGINFO
-
-		# control.tar.gz
-		cd "$dir"
-		apk_tar -T - < .metafiles | abuild-tar --cut \
-			| $gzip -n -9 > control.tar.gz
-		abuild-sign -q control.tar.gz || exit 1
-
-		msg "Create $apk"
 		mkdir -p "$REPODEST/$repo/$(arch2dir "$subpkgarch")"
-		cat control.tar.gz data.tar.gz > "$REPODEST/$repo/$(arch2dir "$subpkgarch")/$apk"
-		)
+		mv "$dir"/package.apk "$REPODEST/$repo/$(arch2dir "$subpkgarch")/$apk"
 	done
+	subpkg_unset
 }
 
 build_abuildrepo() {
@@ -1856,7 +1815,7 @@ build_abuildrepo() {
 	fi
 	if ! apk_up2date || [ -n "$force" ]; then
 		# check early if we have abuild key
-		abuild-sign --installed
+		need_privkey
 		logcmd "building $repo/$pkgname-$pkgver-r$pkgrel"
 		_starttime=$(date -u +%s)
 		msg "Building $repo/$pkgname $pkgver-r$pkgrel (using $program $program_version) started $(date -R)"
@@ -2482,6 +2441,12 @@ rootbld_qemu_arch() {
 	echo "${qarch}"
 }
 
+need_privkey() {
+	if ! [ -r "$PACKAGER_PRIVKEY" ]; then
+		die 'No readable private key found but needed'
+	fi
+}
+
 rootbld() {
 	if ! [ -n "$force" ] && ! check_arch; then
 		msg "Package not available for the target architecture ($CARCH). Skipping."
@@ -2509,7 +2474,7 @@ rootbld() {
 	logcmd "chroot building building $repo/$pkgname-$pkgver-r$pkgrel"
 
 	# check early if we have abuild key
-	abuild-sign --installed
+	need_privkey
 
 	# make sure SOURCE_DATE_EPOCH is set
 	set_source_date

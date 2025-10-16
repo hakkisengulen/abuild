@@ -209,7 +209,7 @@ abuild_dbg_subpackage_body() {
 	cd ../..
 
 	arch=$(abuild -A)
-	tar -zxf "$REPODEST"/testrepo/$arch/dbgpkg-1.0-r0.apk \
+	$APK extract --no-chown "$REPODEST"/testrepo/$arch/dbgpkg-1.0-r0.apk \
 		|| atf_fail "failed to extract dbgpkg-1.0-r0.apk"
 	if [ -e usr/lib/debug ]; then
 		atf_fail "usr/lib/debug should not exist"
@@ -225,7 +225,7 @@ abuild_dbg_subpackage_body() {
 	fi
 
 	rm -r usr
-	tar -xf "$REPODEST"/testrepo/$arch/dbgpkg-dbg-1.0-r0.apk
+	$APK extract --no-chown "$REPODEST"/testrepo/$arch/dbgpkg-dbg-1.0-r0.apk
 	if [ -e usr/bin ]; then
 		atf_fail "usr/bin should not exist"
 	fi
@@ -794,7 +794,7 @@ abuild_package_size_body() {
 		symlink:1 \
 		symlink-follow:5 \
 		; do \
-		size=$(awk -F ' = ' '$1 == "size" {print $2}' pkg/.control.test-size-${i%:*}/.PKGINFO)
+		size=$($APK adbdump "$REPODEST"/*/*/test-size-${i%:*}-1.0-r0.apk | awk '$1 == "installed-size:" {print $2}')
 		[ "$size" -eq "${i#*:}" ] ||
 			atf_fail "$i failed: got $size"
 	done
