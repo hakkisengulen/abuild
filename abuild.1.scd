@@ -156,10 +156,6 @@ other related operations.
 *CTARGET*
 	Generate compiler for given arch or triplet.
 
-*PACKAGER*
-	Name and email of the packages in RFC5322 format.
-	E.g.: *John Doe <john@example.com>*.
-
 *PACKAGER_PRIVKEY*
 	Path to a private key used to sign packages.
 

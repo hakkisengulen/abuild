@@ -11,7 +11,7 @@ use URI;
 use Text::Wrap qw(wrap $columns);
 use File::Basename qw(dirname);
 
-our $packager = '';
+our $maintainer = '';
 my %pkgmap = ();
 my %licenses = ();
 
@@ -220,7 +220,7 @@ sub write_apkbuild {
     my $srcurl = get_source($distdata);
 
     my %repl = (
-	authors  => ($authors or "# Contributor: $packager\n# Maintainer: $packager"),
+	authors  => ($authors or "# Contributor: $maintainer\n# Maintainer: $maintainer"),
         pkgname  => ($pkgname or map_pypi_to_apk($pkgreal)),
         pkgreal  => $pkgreal,
         pkgver   => $distdata->{info}{version},
@@ -467,10 +467,10 @@ sub update_builddir {
 }
 
 my $abuild_conf = read_assignments_from_file('/etc/abuild.conf');
-$packager = $abuild_conf->{PACKAGER} if $abuild_conf->{PACKAGER};
+$maintainer = $abuild_conf->{MAINTAINER} if $abuild_conf->{MAINTAINER};
 
 my $user_abuild_conf = read_assignments_from_file($ENV{"HOME"} . "/.abuild/abuild.conf");
-$packager = $user_abuild_conf->{PACKAGER} if $user_abuild_conf->{PACKAGER};
+$maintainer = $user_abuild_conf->{MAINTAINER} if $user_abuild_conf->{MAINTAINER};
 
 sub usage {
     say <<'EOF';

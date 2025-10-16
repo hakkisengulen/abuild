@@ -1161,7 +1161,7 @@ prepare_metafiles() {
 		pkgdesc = $pkgdesc
 		url = $url
 		builddate = $builddate
-		packager = ${PACKAGER:-"Unknown"}
+		packager = Buildozer <alpine-devel@lists.alpinelinux.org>
 		size = $size
 		arch = ${subpkgarch:-$pkgarch}
 		origin = $pkgname

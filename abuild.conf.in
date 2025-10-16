@@ -14,10 +14,9 @@
 # where $repo is the name of the parent directory of $startdir.
 #REPODEST=$HOME/packages/
 
-# PACKAGER and MAINTAINER are used by newapkbuild when creating new aports for
-# the APKBUILD's "Contributor:" and "Maintainer:" comments, respectively.
-#PACKAGER="Your Name <your@email.address>"
-#MAINTAINER="$PACKAGER"
+# MAINTAINER is used by newapkbuild when creating new aports for
+# the APKBUILD's "Contributor:" and "Maintainer:" comments.
+#MAINTAINER="Your Name <your@email.address>"
 
 # what to clean up after a successful build
 #CLEANUP="srcdir bldroot pkgdir deps"
