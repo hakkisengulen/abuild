@@ -1910,6 +1910,11 @@ update_abuildrepo_index() {
 			rm -f Packages.adb.$$
 			die "Failed to create index"
 		}
+
+		# Allow ndx URLs to keep working with --pkgname-spec
+		if ! [ -e "$i" ]; then
+			ln -s . "$i"
+		fi
 	done
 	cd "$oldpwd"
 }
