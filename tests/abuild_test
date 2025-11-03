@@ -54,7 +54,8 @@ init_tests \
 	abuild_fish_comp_split \
 	abuild_deps \
 	abuild_usr_merge \
-	abuild_symlink_depends
+	abuild_symlink_depends \
+	abuild_pkgconf_with_dot
 
 export ABUILD_SHAREDIR=$(atf_get_srcdir)/..
 export ABUILD_CONF=/dev/null
@@ -1519,4 +1520,13 @@ abuild_symlink_depends_body() {
 		-o not-match:"depend = baz=1.0-r0" \
 		-o not-match:"depend = baz-2=1.0-r0" \
 		grep '^depend = ' pkg/.control.duplicate/.PKGINFO
+}
+
+abuild_pkgconf_with_dot_body() {
+	init_keys
+	cp -R "$testrepo"/pkgconf-with-dot .
+	cd pkgconf-with-dot
+	atf_check -s exit:0 -o ignore \
+		-e not-match:"fatal" \
+		abuild -d
 }

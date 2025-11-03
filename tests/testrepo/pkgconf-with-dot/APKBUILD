@@ -1,0 +1,26 @@
+# Maintainer: Achill Gilgenast <achill@achill.org>
+pkgname=pkgconf-with-dot
+pkgver=1.0_rc1
+pkgrel=0
+pkgdesc="Dummy test package"
+url="https://gitlab.alpinelinux.org/alpine/aports"
+arch="noarch"
+license="MIT"
+subpackages="$pkgname-dev"
+builddir="$srcdir"
+options="!check"
+
+prepare() {
+	mkdir -p "$builddir"
+}
+
+package() {
+	mkdir -p "$pkgdir"/usr/lib/pkgconfig
+	tee "$pkgdir"/usr/lib/pkgconfig/pkg-1.0.pc <<EOF
+Name: pkg-1.0
+Description: meow
+Version: 1.0.rc1
+Requires: cat >= 1.2.3.rc5
+EOF
+}
+
