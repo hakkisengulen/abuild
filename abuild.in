@@ -832,6 +832,11 @@ postcheck() {
 			&& ! is_systemd_pkg "$name"; then
 		warning "Found systemd directory (/usr/lib/systemd) but it's not in a systemd package"
 	fi
+	# look for /usr/lib/sysusers.d and /usr/lib/tmpfiles.d
+	if [ -e "$dir"/usr/lib/sysusers.d -o -e "$dir"/usr/lib/tmpfiles.d ] \
+			&& ! is_systemd_pkg "$name"; then
+		warning "Found systemd directory (/usr/lib/sysusers.d or /usr/lib/tmpfiles.d) but it's not in a systemd package"
+	fi
 	# look for /usr/lib/udev
 	if [ -e "$dir"/usr/lib/udev ] \
 			&& ! is_udev_pkg "$name"; then
@@ -2110,7 +2115,7 @@ default_systemd() {
 	pkgdesc="$pkgdesc (systemd files)"
 	install_if="systemd ${subpkgname%-systemd}=$pkgver-r$pkgrel"
 
-	amove usr/lib/systemd || :
+	amove usr/lib/systemd usr/lib/sysusers.d usr/lib/tmpfiles.d || :
 }
 
 systemd() {
