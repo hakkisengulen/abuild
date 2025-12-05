@@ -1113,8 +1113,6 @@ check_depver() {
 
 prepare_metafiles() {
 	local name=${subpkgname:-$pkgname}
-	[ -z "${name##* *}" ] && die "package name contains spaces"
-	local pkg="$name-$pkgver-r$pkgrel.apk"
 	local pkginfo="$controldir"/.PKGINFO
 	local i size
 
@@ -1186,7 +1184,7 @@ prepare_metafiles() {
 			local s=${i%=*}
 			[ "$name" != "${s%.*}" ] && continue
 			if head -n 1 "$startdir/$s" | grep -E '^#!\s*/bin/sh' >/dev/null ; then
-				msg "Script found. /bin/sh added as a dependency for $pkg"
+				msg "Script found. /bin/sh added as a dependency"
 				deps="$deps /bin/sh"
 				break
 			fi
@@ -1921,7 +1919,7 @@ update_abuildrepo_index() {
 		if [ -f APKINDEX.tar.gz ]; then
 			oldindex="--index APKINDEX.tar.gz"
 		fi
-		( $APK index $ABUILD_APK_INDEX_OPTS --no-warnings --quiet $oldindex --output APKINDEX.tar.gz.$$ \
+		( $APK index --no-warnings --quiet $oldindex --output APKINDEX.tar.gz.$$ \
 			--description "$DESCRIPTION" --rewrite-arch $i *.apk && \
 		  msg "Signing the index..." && \
 		  abuild-sign -q APKINDEX.tar.gz.$$ && \
