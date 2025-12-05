@@ -204,17 +204,20 @@ file.
 	When multiple subpackages are specified their split functions are
 	executed in the order in which they occur in *subpackages*.
 
+	Variables that can be modified in the *package* function can also be
+	modified in split functions.
+
 *triggers*
-	Specifies a trigger script used by the package. A trigger script
-	is a shell script that is called whenever monitored files or
-	directories are modified.  You may specify the paths to monitor
-	using the triggers variable as follows:
+	Specifies trigger scripts used by the specified (sub)packages. A
+	trigger script is a shell script that is called whenever monitored
+	files or directories are modified.  You may specify the paths to
+	monitor using the triggers variable as follows:
 
 	```
 	$pkgname.trigger=/usr/share/man:/usr/local/share/man
 	```
 
-	This will run the package trigger script whenever files in
+	This will run the trigger script for _$pkgname_ whenever files in
 	_/usr/share/man_ or _/usr/local/share/man_ are created, modified,
 	or removed.
 
@@ -286,8 +289,8 @@ file.
 
 	*!strip*
 		Specifies that strip(1) should not be run on any of the
-		package's binaries. This is automatically implying if the
-		_-dbg_ subpackage is enabled, or if you are using DEFAULT_DBG.
+		package's binaries. This is automatically implying if the DEBUG
+		variable is set.
 
 	*suid*
 		Specifies that binaries in the package may be installed
@@ -313,8 +316,8 @@ file.
 
 	*!tracedeps*
 		Specifies that abuild(1) should not automatically populate
-		*depends* with shared library (.so) or symlink target
-		dependencies.
+		*depends* and *provides* with shared library (.so), symlink
+		target dependencies and similar.
 
 
 ## Automatic Variables
@@ -399,6 +402,10 @@ the exception of *package*, are not strictly required.
 	applies any _\*.patch_ files specified in *source*. You must call
 	*default_prepare* if you write a custom *prepare* function.
 
+	A custom *prepare* function may call *update_config_sub* or
+	*update_config_guess* to update *config.sub* and *config.guess* files
+	respectively.
+
 *build*
 	Compiles the source in *builddir*. You must implement this function
 	yourself. If no compilation is required, you may omit it.
@@ -413,6 +420,9 @@ the exception of *package*, are not strictly required.
 	a metapackage), you must use `mkdir -p "$pkgdir"` to skip the
 	package phase.
 
+	In this function the following variables may be modified if needed:
+	*pkgdesc*, *url*, *license*, *depends*, *install_if*, *provides*,
+	*provider_priority*, *replaces*, *replaces_priority*.
 
 ## Install Scripts
 
