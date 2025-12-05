@@ -42,3 +42,24 @@ build-scan:
   tags:
     - docker-alpine
     - x86_64
+
+pages:
+  stage: .post
+  # Pre requisites on the host:
+  # mandoc, bash, git, scdoc
+  script: |
+    scdoc < APKBUILD.5.scd > APKBUILD.5
+    scdoc < abuild.1.scd > abuild.1
+    scdoc < newapkbuild.1.scd > newapkbuild.1
+    mkdir public
+    mandoc -T html -O style=man-style.css < APKBUILD.5 > public/APKBUILD.5.html
+    mandoc -T html -O style=man-style.css < abuild.1 > public/abuild.1.html
+    mandoc -T html -O style=man-style.css < newapkbuild.1 > public/newapkbuild.1.html
+    cp man-style.css public/* /var/www/
+  artifacts:
+    paths:
+      - public
+  tags:
+    - docs
+  # rules:
+  #   - if: $CI_COMMIT_BRANCH == "master"
