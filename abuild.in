@@ -111,10 +111,6 @@ want_check() {
 }
 
 set_source_date() {
-	# dont error out if APKBUILD is not in git
-	if ! $git rev-parse --show-toplevel >/dev/null 2>&1; then
-		git=true
-	fi
 	# set time stamp for reproducible builds
 	if [ -z "$ABUILD_LAST_COMMIT" ]; then
 		ABUILD_LAST_COMMIT="$(git_last_commit)$(git_dirty)"
@@ -2981,7 +2977,11 @@ tmpdir=${tmpdir:-"$startdir/tmp"}
 repo=${startdir%/*}
 repo=${repo##*/}
 
-aportsgit=${APORTSDIR:-${startdir}}
+aportsgit=$(git rev-parse --show-toplevel 2>/dev/null || :)
+if [ -z "$aportsgit" ]; then
+	aportsgit=$startdir
+	git=true
+fi
 repo_template=$startdir/../.rootbld-repositories
 
 SRCDEST=${SRCDEST:-$startdir}
