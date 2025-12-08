@@ -2535,7 +2535,7 @@ rootbld() {
 	BUILD_ROOT=$(mktemp -d /var/tmp/abuild.XXXXXXXXXX)
 
 	mkdir -p "$BUILD_ROOT/proc" "$BUILD_ROOT/etc/apk/keys" \
-		"$BUILD_ROOT/$ABUILD_USERDIR" "$BUILD_ROOT/$aportsgit" \
+		"$BUILD_ROOT/$ABUILD_USERDIR" "$BUILD_ROOT/$gitroot" \
 		"$BUILD_ROOT/$SRCDEST" "$BUILD_ROOT/$REPODEST" \
 		"$BUILD_ROOT/tmp/pkg" "$BUILD_ROOT/tmp/src" \
 		"$BUILD_ROOT/tmp/tmp" "$BUILD_ROOT/usr/bin" \
@@ -2634,7 +2634,7 @@ rootbld() {
 		--dev-bind /dev /dev \
 		--bind "$BUILD_ROOT/$HOME" "$HOME" \
 		--ro-bind "$ABUILD_USERDIR" "$ABUILD_USERDIR" \
-		--ro-bind "$aportsgit" "$aportsgit" \
+		--ro-bind "$gitroot" "$gitroot" \
 		${USE_CCACHE:+ --bind "${CCACHE_DIR:-$HOME/.ccache}" "$HOME/.ccache"} \
 		--bind "$SRCDEST" "$SRCDEST" \
 		--bind "$BUILD_ROOT/tmp" /tmp \
@@ -2977,9 +2977,9 @@ tmpdir=${tmpdir:-"$startdir/tmp"}
 repo=${startdir%/*}
 repo=${repo##*/}
 
-aportsgit=$(git rev-parse --show-toplevel 2>/dev/null || :)
-if [ -z "$aportsgit" ]; then
-	aportsgit=$startdir
+gitroot=$(git rev-parse --show-toplevel 2>/dev/null || :)
+if [ -z "$gitroot" ]; then
+	gitroot=$startdir
 	git=true
 fi
 repo_template=$startdir/../.rootbld-repositories
