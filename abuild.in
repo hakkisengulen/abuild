@@ -288,7 +288,8 @@ default_validate() {
 			*::*) i=${i%%::*};;
 			https://*) makedepends_has wget && warning "wget no longer need to be in makedepends when source has https://" ;;
 		esac
-		list_has ${i##*/} ${sha512sums:-$sha256sums} \
+		test -f "$startdir/$i" ||
+			list_has ${i##*/} ${sha512sums:-$sha256sums} \
 			|| die "${i##*/} is missing in checksums"
 
 		# verify that our source does not have git tag version
@@ -324,11 +325,17 @@ default_validate() {
 
 	# verify that things listed in checksum also is listed in source
 	# get number of checksums
+	local remotesources=
+	for i in $source; do test -f "$startdir/$i" || remotesources="$remotesources $i"; done
+	set -- $remotesources
+	local numremotesources=$#
 	set -- $source
 	local numsources=$#
 	set -- ${sha512sums:-$sha256sums}
 	if [ $# -ne $((numsources * 2)) ]; then
-		die "Number of checksums($# / 2) does not correspond to number of sources($numsources)"
+		if [ $# -ne $((numremotesources * 2)) ]; then
+			die "Number of checksums($# / 2) does not correspond to number of remote sources($numremotesources) or all sources($numsources)"
+		fi
 	fi
 	while [ $# -gt 1 ]; do
 		local file="$2"
@@ -457,18 +464,18 @@ default_fetch() {
 		fi
 
 		if [ "$sumalgo" != none ]; then
-			if ! echo "$1 $file" | ${sumalgo}sum -c; then
-				if is_remote $s; then
+			if is_remote $s; then
+				if ! echo "$1 $file" | ${sumalgo}sum -c; then
 					csum="${1:0:8}"
 
 					echo "Because the remote file above failed the ${sumalgo}sum check it will be renamed."
 					echo "Rebuilding will cause it to re-download which in some cases may fix the problem."
 					echo "Renaming: ${file##*/} to ${file##*/}.$csum"
 					mv "$file" "$file.$csum"
+					die "Use 'abuild checksum' to generate/update the checksum(s)"
 				fi
-				die "Use 'abuild checksum' to generate/update the checksum(s)"
+				shift 2
 			fi
-			shift 2
 		fi
 
 		ln -sf "$file" "$srcdir/"
@@ -2459,7 +2466,8 @@ checksum() {
 		case " $files " in
 		*" $name "*) die "duplicate found in \$source: $name";;
 		esac
-		files="$files $name"
+		test -f "$startdir/$name" ||
+			files="$files $name"
 	done
 
 	msg "Updating the sha512sums in $APKBUILD..."
