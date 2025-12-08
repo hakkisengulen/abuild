@@ -111,10 +111,6 @@ want_check() {
 }
 
 set_source_date() {
-	# dont error out if APKBUILD is not in git
-	if ! $git rev-parse --show-toplevel >/dev/null 2>&1; then
-		git=true
-	fi
 	# set time stamp for reproducible builds
 	if [ -z "$ABUILD_LAST_COMMIT" ]; then
 		ABUILD_LAST_COMMIT="$(git_last_commit)$(git_dirty)"
@@ -2539,7 +2535,7 @@ rootbld() {
 	BUILD_ROOT=$(mktemp -d /var/tmp/abuild.XXXXXXXXXX)
 
 	mkdir -p "$BUILD_ROOT/proc" "$BUILD_ROOT/etc/apk/keys" \
-		"$BUILD_ROOT/$ABUILD_USERDIR" "$BUILD_ROOT/$aportsgit" \
+		"$BUILD_ROOT/$ABUILD_USERDIR" "$BUILD_ROOT/$gitroot" \
 		"$BUILD_ROOT/$SRCDEST" "$BUILD_ROOT/$REPODEST" \
 		"$BUILD_ROOT/tmp/pkg" "$BUILD_ROOT/tmp/src" \
 		"$BUILD_ROOT/tmp/tmp" "$BUILD_ROOT/usr/bin" \
@@ -2570,6 +2566,8 @@ rootbld() {
 
 	[ -s "$repo_template" ] || die "rootbld: $repo_template does not exist"
 	(
+		echo "$REPODEST/$repo"
+
 		for key in $($git config --list --name-only); do
 			k=${key#abuild.}
 			[ $k != $key ] && \
@@ -2636,7 +2634,7 @@ rootbld() {
 		--dev-bind /dev /dev \
 		--bind "$BUILD_ROOT/$HOME" "$HOME" \
 		--ro-bind "$ABUILD_USERDIR" "$ABUILD_USERDIR" \
-		--ro-bind "$aportsgit" "$aportsgit" \
+		--ro-bind "$gitroot" "$gitroot" \
 		${USE_CCACHE:+ --bind "${CCACHE_DIR:-$HOME/.ccache}" "$HOME/.ccache"} \
 		--bind "$SRCDEST" "$SRCDEST" \
 		--bind "$BUILD_ROOT/tmp" /tmp \
@@ -2979,7 +2977,11 @@ tmpdir=${tmpdir:-"$startdir/tmp"}
 repo=${startdir%/*}
 repo=${repo##*/}
 
-aportsgit=${APORTSDIR:-${startdir}}
+gitroot=$(git rev-parse --show-toplevel 2>/dev/null || :)
+if [ -z "$gitroot" ]; then
+	gitroot=$startdir
+	git=true
+fi
 repo_template=$startdir/../.rootbld-repositories
 
 SRCDEST=${SRCDEST:-$startdir}
