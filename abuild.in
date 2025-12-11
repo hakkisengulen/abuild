@@ -2581,8 +2581,11 @@ rootbld() {
 
 		envsubst | while read -r repository; do
 			echo "$repository"
-			echo "$REPODEST/${repository##*/}"
+			if [ -d "$REPODEST/${repository##*/}" ]; then
+				echo "$REPODEST/${repository##*/}"
+			fi
 		done
+		echo "$REPODEST/$repo"
 	) < "$repo_template" > "$BUILD_ROOT/etc/apk/repositories"
 
 	calcdeps
