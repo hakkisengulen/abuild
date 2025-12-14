@@ -823,9 +823,26 @@ postcheck() {
 		e=1
 	fi
 	# look for /etc/init.d and /etc/conf.d
-	if [ -e "$dir"/etc/init.d -o -e "$dir"/etc/conf.d ] \
-			&& ! is_openrc_pkg "$name"; then
-		warning "Found OpenRC directory (/etc/conf.d or /etc/init.d) but name doesn't end with -openrc"
+	if [ -e "$dir"/etc/init.d -o -e "$dir"/etc/conf.d ]; then
+		# Check that init.d has the correct permissions
+		if ! is_openrc_pkg "$name"; then
+			warning "Found OpenRC directory (/etc/conf.d or /etc/init.d) but name doesn't end with -openrc"
+		fi
+		for i in "$dir"/etc/init.d/*; do
+			[ -f "$i" ] || continue
+			[ -L "$i" ] && continue
+			if [ $(stat -c '%a' "$i") != 755 ]; then
+				error "OpenRC service definition in /etc/init.d/${i##*/} must have 755 permissions"
+				e=1
+			fi
+		done
+		for i in "$dir"/etc/conf.d/*; do
+			[ -f "$i" ] || continue
+			[ -L "$i" ] && continue
+			if [ $(stat -c '%a' "$i") != 644 ]; then
+				warning "OpenRC service configuration in /etc/conf.d/${i##*/} should have 644 permissions"
+			fi
+		done
 	fi
 	# look for /usr/lib/systemd
 	if [ -e "$dir"/usr/lib/systemd ] \
