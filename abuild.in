@@ -320,6 +320,11 @@ default_validate() {
 		if [ -z "$found" ] && ! install_has "$i" && ! triggers_has "$i"; then
 			warning "$i is not in \$source/\$install/\$triggers"
 		fi
+		limit=262144  # 256 kiB
+		size=$(stat "$i" -c "%s")
+		if [ $size -gt $limit ]; then
+			warning "file \"$i\" is quite big ($(( size / 1024 )) kiB), better put a remote url in source="
+		fi
 	done
 
 	# verify that things listed in checksum also is listed in source
