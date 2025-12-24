@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# checkapk - find ABI breakages in package upgrades
+# checkapk - show differences between the new and old package
 # Copyright (c) 2012 Natanael Copa <natanael.copa@gmail.com>
 #
 # Distributed under GPL-2.0-only
@@ -18,7 +18,7 @@ fi
 
 usage() {
 	cat <<-__EOF__
-		$program $program_version - find ABI breakages in package upgrades
+		$program $program_version - show differences between the new and old package
 		Usage: $program [-h|--help]
 
 		Run in the directory of a built package.
@@ -51,16 +51,8 @@ if [ $# -gt 0 ]; then
 	exit 2
 fi
 
-if ! [ -f "$ABUILD_CONF" ] && ! [ -f "$ABUILD_USERCONF" ] && ! [ -f "$ABUILD_DEFCONF" ]; then
-	die "no abuild.conf found"
-fi
-
 if ! [ -f APKBUILD ]; then
 	die 'must be run in the directory of a built package'
-fi
-
-if ! [ -n "$CARCH" ]; then
-	die "failed to detect CARCH"
 fi
 
 . ./APKBUILD
