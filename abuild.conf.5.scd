@@ -20,7 +20,7 @@ For a list of supported variables, see the ENVIRONMENT section of the
 
 ```
 PACKAGER_PRIVKEY="/home/jane/.abuild/jane@example.com-87ac18ca.rsa"
-PACKAGER="Jane Doe <jane@example.com>"
+MAINTAINER="Jane Doe <jane@example.com>"
 USE_COLORS=1
 ```
 

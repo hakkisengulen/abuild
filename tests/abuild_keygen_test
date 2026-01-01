@@ -51,7 +51,7 @@ abuild_keygen_non_interactive_body() {
 }
 
 abuild_keygen_append_body() {
-	PACKAGER="Test User <user@example.com>" \
+	MAINTAINER="Test User <user@example.com>" \
 		atf_check -s exit:0 \
 		\
 		-o empty \

@@ -85,7 +85,7 @@ triplet_to_libc() {
 readconfig() {
 	local _APORTSDIR _REPODEST _SRCDEST _ABUILD_USERDIR
 	local _CC=cc _CXX=c++ _LD=ld _CARCH _CHOST _CTARGET _CPPFLAGS _CFLAGS _CXXFLAGS _LDFLAGS
-	local _MAKEFLAGS _PACKAGER _USE_COLORS _USE_CCACHE
+	local _MAKEFLAGS _MAINTAINER _USE_COLORS _USE_CCACHE
 	local _BUILDCC _BUILDCXX _BUILDLD _BUILDCPPFLAGS _BUILDCXXFLAGS _BUILDCFLAGS
 	local _BUILDLDFLAGS
 	local gitbase=
@@ -110,7 +110,7 @@ readconfig() {
 	[ -n "${BUILDCFLAGS+x}" ] && _BUILDCFLAGS=$BUILDCFLAGS
 	[ -n "${BUILDLDFLAGS+x}" ] && _BUILDLDFLAGS=$BUILDLDFLAGS
 	[ -n "${MAKEFLAGS+x}" ] && _MAKEFLAGS=$MAKEFLAGS
-	[ -n "${PACKAGER+x}" ] && _PACKAGER=$PACKAGER
+	[ -n "${MAINTAINER+x}" ] && _MAINTAINER=$MAINTAINER
 	[ -n "${USE_COLORS+x}" ] && _USE_COLORS="$USE_COLORS"
 	[ -n "${USE_CCACHE+x}" ] && _USE_CCACHE="$USE_CCACHE"
 	: ${ABUILD_DEFCONF:=$sharedir/default.conf}
@@ -161,7 +161,7 @@ readconfig() {
 	BUILDCFLAGS=${_BUILDCFLAGS-$BUILDCFLAGS}
 	BUILDLDFLAGS=${_BUILDLDFLAGS-$BUILDLDFLAGS}
 	MAKEFLAGS=${_MAKEFLAGS-$MAKEFLAGS}
-	PACKAGER=${_PACKAGER-$PACKAGER}
+	MAINTAINER=${_MAINTAINER-$MAINTAINER}
 	USE_COLORS=${_USE_COLORS-$USE_COLORS}
 	USE_CCACHE=${_USE_CCACHE-$USE_CCACHE}
 
@@ -249,15 +249,6 @@ any_buildscript() {
 	else
 		aports_buildscript "$1" || return 1
 	fi
-}
-
-apk_tar() {
-	if [ -n "$SOURCE_DATE_EPOCH" ]; then
-		set -- --mtime="@$SOURCE_DATE_EPOCH" "$@"
-	fi
-	tar --format=posix \
-		--pax-option=exthdr.name=%d/PaxHeaders/%f,atime:=0,ctime:=0 \
-		--no-recursion --null -f - -c "$@"
 }
 
 # output functions

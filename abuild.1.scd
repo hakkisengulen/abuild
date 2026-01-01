@@ -28,7 +28,7 @@ other related operations.
 	Disable dependency checking
 
 *-D DESCRIPTION*
-	Set APKINDEX description (default: *$repo $(git describe)*)
+	Set Packages.adb description (default: *$repo $(git describe)*)
 
 *-f*
 	Force specified cmd (skip checks: apk up to date, arch)
@@ -155,10 +155,6 @@ other related operations.
 
 *CTARGET*
 	Generate compiler for given arch or triplet.
-
-*PACKAGER*
-	Name and email of the packages in RFC5322 format.
-	E.g.: *John Doe <john@example.com>*.
 
 *PACKAGER_PRIVKEY*
 	Path to a private key used to sign packages.

@@ -22,10 +22,10 @@ set -e
 # returns value in global $privkey
 get_privkey_file() {
 	local emailaddr default_name
-	emailaddr=${PACKAGER##*<}
+	emailaddr=${MAINTAINER##*<}
 	emailaddr=${emailaddr%%>*}
 
-	# if PACKAGER does not contain a valid email address, then ask git
+	# if MAINTAINER does not contain a valid email address, then ask git
 	if [ -z "$emailaddr" ] || [ "${emailaddr##*@}" = "$emailaddr" ]; then
 		emailaddr=$(${GIT:-git} config --get user.email 2>/dev/null || true)
 	fi
